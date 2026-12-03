@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="{{ p.bg_bottom }}" />
+  <title>{{ title }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍎</text></svg>" />
+  <style>
+{% include "_palette.css" %}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 22px 14px 42px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    header { text-align: center; margin-bottom: 22px; width: 100%; max-width: 1320px; }
+    h1 { font-size: clamp(1.55rem, 4vw, 2.25rem); font-weight: 800; }
+    .school { color: var(--muted); font-weight: 600; margin-top: 4px; margin-bottom: 12px; }
+    .nav-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+    .arrow-btn {
+      text-decoration: none;
+      color: var(--accent-text);
+      background: var(--accent);
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 800;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .arrow-btn:hover { opacity: 0.85; }
+    .arrow-btn:active { transform: scale(0.92); }
+    .arrow-btn.disabled { visibility: hidden; }
+    .date-range { font-size: clamp(0.95rem, 2.5vw, 1.1rem); font-weight: 700; padding: 0 8px; white-space: nowrap; }
+    .today-jump { margin-top: 10px; }
+    .today-jump a {
+      color: var(--highlight);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px dashed currentColor;
+    }
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 1320px;
+      align-items: start;
+    }
+    .day-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 22px;
+      padding: 18px 16px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+    }
+    .day-card.is-today { border: 2px solid var(--accent); box-shadow: 0 0 0 3px var(--surface-border), 0 16px 34px rgba(0, 0, 0, 0.3); }
+    .day-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 10px; margin-bottom: 12px;
+      border-bottom: 1px solid var(--surface-border);
+    }
+    .day-name { font-size: 1.2rem; font-weight: 800; }
+    .day-sub { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    .today-pill {
+      background: var(--accent); color: var(--accent-text);
+      font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .meal-block { margin-bottom: 16px; }
+    .meal-block:last-child { margin-bottom: 0; }
+    .meal-title { font-size: 0.95rem; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+    .section {
+      color: var(--highlight);
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+      margin-top: 8px; margin-bottom: 2px;
+    }
+    .item { padding: 4px 0; font-size: 0.92rem; line-height: 1.35; border-bottom: 1px dashed var(--surface-border); }
+    .item:last-child { border-bottom: none; }
+    .empty { color: var(--muted); font-style: italic; font-size: 0.88rem; padding: 4px 0; }
+    .footer-links { margin-top: 26px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🍎 {{ title }}</h1>
+    {% if school_name %}<div class="school">{{ school_name }}</div>{% endif %}
+    <div class="nav-bar">
+      <a class="arrow-btn{% if offset <= min_offset %} disabled{% endif %}" href="?week={{ offset - 1 }}" title="Previous week" aria-label="Previous week">&#8592;</a>
+      <div class="date-range">{{ range_label }}</div>
+      <a class="arrow-btn{% if offset >= max_offset %} disabled{% endif %}" href="?week={{ offset + 1 }}" title="Next week" aria-label="Next week">&#8594;</a>
+    </div>
+    {% if offset != 0 %}
+    <div class="today-jump"><a href="?week=0">Back to this week</a></div>
+    {% endif %}
+  </header>
+
+  <div class="week-grid">
+    {% for day in days %}
+    <div class="day-card{% if day.is_today %} is-today{% endif %}">
+      <div class="day-header">
+        <div>
+          <div class="day-name">{{ day.weekday }}</div>
+          <div class="day-sub">{{ day.short_date }}</div>
+        </div>
+        {% if day.is_today %}<span class="today-pill">Today</span>{% endif %}
+      </div>
+      {% for meal in day.meals %}
+      <div class="meal-block">
+        <div class="meal-title">{{ meal.emoji }} {{ meal.label }}</div>
+        {% if meal.rows %}
+          {% for row in meal.rows %}
+            {% if row.section %}<div class="section">{{ row.section }}</div>
+            {% else %}<div class="item">{{ row.name }}</div>{% endif %}
+          {% endfor %}
+        {% else %}
+          <div class="empty">No {{ meal.label|lower }} listed.</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="footer-links">
+    {% for link in footer %}<a class="btn" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+    <a class="btn" href="{{ calendar_url }}" target="_blank" rel="noopener">📅 Full Nutrislice calendar</a>
+  </div>
+</body>
+</html>

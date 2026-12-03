@@ -1,0 +1,13 @@
+# Your settings: links, school and hostnames. Never commit these.
+data/*
+!data/.gitkeep
+
+# Personal Docker Compose overrides and environment values
+compose.override.yaml
+.env
+
+# Personal words that must never appear in committed files (see CLAUDE.md)
+.privacy-terms
+
+__pycache__/
+*.pyc

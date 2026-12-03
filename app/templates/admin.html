@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>homeapps-hub configuration</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚙️</text></svg>" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>⚙️ homeapps-hub configuration</h1>
+      <p class="hint">This page is only reachable from this computer. Changes go live as soon as you save.</p>
+    </div>
+    <nav class="previews">
+      <span>Preview saved pages:</span>
+      <a href="/preview/parents" target="_blank" rel="noopener">Parents hub</a>
+      <a href="/preview/kids" target="_blank" rel="noopener">Kids hub</a>
+      <a href="/preview/menus" target="_blank" rel="noopener">School menus</a>
+    </nav>
+  </header>
+
+  {% if not saved %}
+  <div class="notice">👋 Welcome! Nothing has been saved yet. Fill in the sections below and press <strong>Save changes</strong>.</div>
+  {% endif %}
+
+  <form id="config" autocomplete="off" novalidate>
+    <section class="card">
+      <h2>Pages</h2>
+      <div class="fields">
+        <label class="field">Parents Hub Title
+          <input type="text" id="parents_title" maxlength="40" value="{{ cfg.parents_title }}" />
+        </label>
+        <label class="field">Kids Hub Title
+          <input type="text" id="kids_title" maxlength="40" value="{{ cfg.kids_title }}" />
+        </label>
+        <label class="check"><input type="checkbox" id="kids_enabled" {% if cfg.kids_enabled %}checked{% endif %} /> Turn on the Kids hub</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Color palette</h2>
+      <div class="palettes">
+        {% for key, pal in palettes.items() %}
+        <label class="palette">
+          <input type="radio" name="palette" value="{{ key }}" {% if cfg.palette == key %}checked{% endif %} />
+          <span class="swatch" style="background: radial-gradient(circle at top, {{ pal.bg_top }}, {{ pal.bg_bottom }});">
+            {% for g in pal.tiles[:4] %}<span class="dot" style="background: linear-gradient(135deg, {{ g[0] }}, {{ g[1] }});"></span>{% endfor %}
+          </span>
+          <span class="pal-name">{{ pal.name }}</span>
+          <span class="pal-desc">{{ pal.description }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Links</h2>
+      <p class="hint">Up to {{ rows|length }} links. Leave a row empty to skip it. Every active link shows on the Parents hub; tick <em>Available for Kids</em> to also show it on the Kids hub.</p>
+      <div class="table-wrap">
+        <table class="links">
+          <thead>
+            <tr>
+              <th>Active</th><th>Icon</th><th>Title</th><th>Subtitle</th><th>External link</th><th>Placement</th><th>Available for Kids</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr data-row="{{ loop.index0 }}">
+              <td class="c"><input type="checkbox" class="l-active" aria-label="Active" {% if row is none or row.active %}checked{% endif %} /></td>
+              <td>
+                <select class="l-icon" aria-label="Icon">
+                  <option value="" {% if row and not row.icon %}selected{% endif %}>none</option>
+                  {% for icon in icons %}<option value="{{ icon }}" {% if row and row.icon == icon %}selected{% endif %}>{{ icon }}</option>{% endfor %}
+                </select>
+              </td>
+              <td><input type="text" class="l-title" maxlength="40" aria-label="Title" value="{{ row.title if row else '' }}" /></td>
+              <td><input type="text" class="l-subtitle" maxlength="60" aria-label="Subtitle" value="{{ row.subtitle if row else '' }}" /></td>
+              <td><input type="url" class="l-url" maxlength="400" aria-label="External link" value="{{ row.url if row else 'https://' }}" /></td>
+              <td>
+                <select class="l-placement" aria-label="Placement">
+                  {% for key, label in placements.items() %}<option value="{{ key }}" {% if (row.placement if row else 'grid') == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+              </td>
+              <td class="c"><input type="checkbox" class="l-kids" aria-label="Available for Kids" {% if row and row.kids %}checked{% endif %} /></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>School menus</h2>
+      <label class="check"><input type="checkbox" id="m_enabled" {% if cfg.menus.enabled %}checked{% endif %} /> Show a School Menus page (breakfast and lunch from Nutrislice)</label>
+
+      <div id="menus-body">
+        <div class="fields">
+          <label class="field">Menu page title
+            <input type="text" id="m_title" maxlength="40" value="{{ cfg.menus.title }}" />
+          </label>
+          <label class="field">Subtitle on the hub link
+            <input type="text" id="m_subtitle" maxlength="60" value="{{ cfg.menus.subtitle }}" placeholder="Defaults to the school's name" />
+          </label>
+          <label class="field small">Icon
+            <select id="m_icon">
+              <option value="" {% if not cfg.menus.icon %}selected{% endif %}>none</option>
+              {% for icon in icons %}<option value="{{ icon }}" {% if cfg.menus.icon == icon %}selected{% endif %}>{{ icon }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="field small">Placement
+            <select id="m_placement">
+              {% for key, label in placements.items() %}<option value="{{ key }}" {% if cfg.menus.placement == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="m_kids" {% if cfg.menus.kids %}checked{% endif %} /> Available for Kids</label>
+        </div>
+
+        <h3>Find your school</h3>
+        <p class="hint">Nutrislice has no nationwide search, so start with your school district. Open your school's menu on nutrislice.com and paste the address (like <code>https://yourdistrict.nutrislice.com/menu/your-school</code>), or type just the district code (the <code>yourdistrict</code> part).</p>
+        <div class="row">
+          <input type="text" id="ns-district" placeholder="District code or Nutrislice link" value="{{ cfg.menus.district }}" />
+          <button type="button" id="ns-find" class="secondary">Find schools</button>
+        </div>
+        <p id="ns-status" class="status" role="status"></p>
+
+        <div id="ns-search" hidden>
+          <input type="search" id="ns-filter" placeholder="Type part of your school's name" />
+          <ul id="ns-results" class="results"></ul>
+        </div>
+
+        <div id="ns-selected" class="selected" {% if not cfg.menus.school_slug %}hidden{% endif %}>
+          <div><strong>School:</strong> <span id="ns-school-name">{{ cfg.menus.school_name }}</span> <span class="muted">(<span id="ns-district-label">{{ cfg.menus.district }}</span>)</span></div>
+          <div class="fields">
+            <label class="field">Breakfast menu
+              <select id="ns-breakfast"><option value="">None</option>{% if cfg.menus.breakfast_slug %}<option value="{{ cfg.menus.breakfast_slug }}" selected>{{ cfg.menus.breakfast_name or cfg.menus.breakfast_slug }}</option>{% endif %}</select>
+            </label>
+            <label class="field">Lunch menu
+              <select id="ns-lunch"><option value="">None</option>{% if cfg.menus.lunch_slug %}<option value="{{ cfg.menus.lunch_slug }}" selected>{{ cfg.menus.lunch_name or cfg.menus.lunch_slug }}</option>{% endif %}</select>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Addresses <span class="muted">(optional)</span></h2>
+      <p class="hint">Every page always works at <code>/parents</code>, <code>/kids</code> and <code>/menus</code> on any address that reaches homeapps-hub, so one Cloudflare tunnel route is enough. If you give a page its own hostname here (and point that hostname's tunnel route at homeapps-hub too), that hostname opens the page directly and the hubs link to it.</p>
+      <div class="fields">
+        <label class="field">Parents hub hostname
+          <input type="text" id="h_parents" placeholder="hub.example.com" value="{{ cfg.hostnames.parents }}" />
+        </label>
+        <label class="field">Kids hub hostname
+          <input type="text" id="h_kids" placeholder="kids.example.com" value="{{ cfg.hostnames.kids }}" />
+        </label>
+        <label class="field">School menus hostname
+          <input type="text" id="h_menus" placeholder="menus.example.com" value="{{ cfg.hostnames.menus }}" />
+        </label>
+      </div>
+    </section>
+  </form>
+
+  <footer class="savebar">
+    <div id="save-status" class="status" role="status"></div>
+    <button type="button" id="save">Save changes</button>
+  </footer>
+
+  <script id="initial-config" type="application/json">{{ cfg|tojson }}</script>
+  <script src="{{ url_for('static', filename='admin.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Copy this file to compose.override.yaml (Docker Compose loads it automatically)
+# when cloudflared reaches homeapps-hub over a Docker network instead of a host port.
+#
+# 1. Replace my_tunnel_network with the Docker network your cloudflared container uses
+#    (see: docker inspect <cloudflared container> --format "{{json .NetworkSettings.Networks}}").
+# 2. In Cloudflare, point your public hostname(s) to: HTTP  homeapps-hub:8080
+services:
+  hub:
+    ports: !reset []   # no host port: only cloudflared can reach the public pages
+    networks:
+      - tunnel
+
+networks:
+  tunnel:
+    name: my_tunnel_network
+    external: true

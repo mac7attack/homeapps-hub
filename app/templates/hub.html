@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="{{ p.bg_bottom }}" />
+  <title>{{ title }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>{{ favicon }}</text></svg>" />
+  <style>
+{% include "_palette.css" %}
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+    }
+    header { text-align: center; margin-bottom: 26px; }
+    h1 {
+      font-size: clamp(1.75rem, 5vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+    p.subtitle { color: var(--muted); font-size: 1rem; }
+    .wrap { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .label, .sub { overflow-wrap: break-word; }
+    a.tile { min-width: 0; }
+    a.tile, a.bar {
+      text-decoration: none;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--g1) 0%, var(--g2) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+      transition: transform 0.14s ease;
+    }
+    a.tile {
+      border-radius: 24px;
+      aspect-ratio: 1 / 1;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    /* An odd last tile fills the whole row as a short wide tile. */
+    .grid > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      aspect-ratio: auto;
+      flex-direction: row;
+      gap: 14px;
+      text-align: left;
+    }
+    .grid > :last-child:nth-child(odd) .icon { margin-bottom: 0; }
+    .tile .icon {
+      width: 62px; height: 62px; flex-shrink: 0;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.1rem;
+      margin-bottom: 12px;
+    }
+    .label { font-size: 1.1rem; font-weight: 800; line-height: 1.2; }
+    .sub { font-size: 0.82rem; color: rgba(255, 255, 255, 0.9); font-weight: 500; margin-top: 3px; }
+    a.bar {
+      border-radius: 20px;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .bar .icon { font-size: 1.75rem; line-height: 1; }
+    .bar .text { display: flex; flex-direction: column; text-align: left; }
+    a.tile:active, a.bar:active, a.switch:active { transform: scale(0.96); }
+    a.switch {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 18px;
+      padding: 14px 20px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-size: 0.98rem; font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+    }
+    p.empty {
+      color: var(--muted);
+      text-align: center;
+      background: var(--surface);
+      border: 1px dashed var(--surface-border);
+      border-radius: 18px;
+      padding: 22px;
+      line-height: 1.5;
+    }
+
+    /* Kids hub: bigger, bolder, easier to tap. */
+    .page-kids h1 { font-size: clamp(2rem, 6vw, 3.2rem); letter-spacing: 0.5px; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); }
+    .page-kids p.subtitle { font-size: 1.2rem; }
+    .page-kids .wrap { max-width: 720px; gap: 20px; }
+    .page-kids .grid { gap: 20px; }
+    .page-kids a.tile { aspect-ratio: auto; padding: 32px 20px; border-width: 4px; border-radius: 28px; }
+    .page-kids .tile .icon { background: none; width: auto; height: auto; font-size: 4rem; margin-bottom: 14px; }
+    .page-kids .label { font-size: 1.75rem; }
+    .page-kids .sub { font-size: 1rem; }
+    .page-kids a.bar { border-width: 4px; border-radius: 24px; padding: 20px 24px; }
+    .page-kids .bar .icon { font-size: 2.2rem; }
+    .page-kids .bar .label { font-size: 1.45rem; }
+    @media (max-width: 540px) {
+      .page-kids .grid { grid-template-columns: minmax(0, 1fr); }
+      .page-kids .grid > :last-child:nth-child(odd) { flex-direction: column; text-align: center; }
+      .page-kids .grid > :last-child:nth-child(odd) .icon { margin-bottom: 14px; }
+    }
+  </style>
+</head>
+<body class="page-{{ page }}">
+  <header>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p class="subtitle">{{ subtitle }}</p>{% endif %}
+  </header>
+  <main class="wrap">
+    {% macro bar(it) %}
+    <a class="bar" href="{{ it.url }}" style="--g1: {{ it.g1 }}; --g2: {{ it.g2 }};">
+      {% if it.icon %}<span class="icon">{{ it.icon }}</span>{% endif %}
+      <span class="text">
+        <span class="label">{{ it.title }}</span>
+        {% if it.subtitle %}<span class="sub">{{ it.subtitle }}</span>{% endif %}
+      </span>
+    </a>
+    {% endmacro %}
+    {% for it in above %}{{ bar(it) }}{% endfor %}
+    {% if grid %}
+    <div class="grid">
+      {% for it in grid %}
+      <a class="tile" href="{{ it.url }}" style="--g1: {{ it.g1 }}; --g2: {{ it.g2 }};">
+        {% if it.icon %}<div class="icon">{{ it.icon }}</div>{% endif %}
+        <div class="text">
+          <div class="label">{{ it.title }}</div>
+          {% if it.subtitle %}<div class="sub">{{ it.subtitle }}</div>{% endif %}
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% for it in below %}{{ bar(it) }}{% endfor %}
+    {% if not (above or grid or below) %}
+    <p class="empty">Nothing here yet. Add links on the configuration page, which is open only on the computer running homeapps-hub (http://localhost:8095).</p>
+    {% endif %}
+    {% if switch_url %}
+    <a class="switch" href="{{ switch_url }}"><span>🚀</span><span>Switch to {{ kids_title }}</span></a>
+    {% endif %}
+  </main>
+</body>
+</html>

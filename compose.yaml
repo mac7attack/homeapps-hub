@@ -1,0 +1,48 @@
+# homeapps-hub: two containers from one image.
+#   hub    - the public pages (Parents hub, Kids hub, School Menus). Read-only access to data/.
+#   config - the configuration page, published on this computer's localhost only.
+# Settings live in ./data/config.json (created by the config page).
+#
+# Using a Cloudflare tunnel instead of a host port? Copy compose.override.example.yaml
+# to compose.override.yaml and set your tunnel's Docker network there.
+services:
+  hub:
+    build: .
+    image: homeapps-hub:local
+    container_name: homeapps-hub
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-America/New_York}
+      - APP=hub
+      - PORT=8080
+    volumes:
+      - ./data:/data:ro
+    ports:
+      - "${HUB_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+
+  config:
+    build: .
+    image: homeapps-hub:local
+    container_name: homeapps-hub-config
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-America/New_York}
+      - APP=admin
+      - PORT=8095
+    volumes:
+      - ./data:/data
+    ports:
+      # 127.0.0.1 keeps the configuration page off your network. Don't change this to 0.0.0.0.
+      - "127.0.0.1:${CONFIG_PORT:-8095}:8095"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
