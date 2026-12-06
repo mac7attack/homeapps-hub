@@ -44,7 +44,7 @@ app/
   templates/        hub.html, menus.html, admin.html, _palette.css (CSS variables per palette)
   static/           admin.js, admin.css (config page only)
 data/               config.json lives here (git-ignored)
-compose.yaml, compose.override.example.yaml, Dockerfile, requirements.txt
+compose.yaml, compose.override.example.yaml, .env.example, Dockerfile, requirements.txt
 ```
 
 ## Pages and routing
@@ -78,15 +78,28 @@ There is no nationwide school search, so the config page works per district:
 
 District and slugs are validated against strict patterns before any request (no arbitrary URLs are fetched).
 
-## Running
+## Build, test and deploy
 
-```powershell
-docker compose up -d --build
-```
+Work on a branch; ask the owner before merging or pushing to `main`. Deploy only from `C:\Projects\homeapps-hub`, never from a worktree. Only touch the `homeapps-hub` and `homeapps-hub-config` containers. Never run `docker compose down -v` or any prune command.
 
-- Config page: http://localhost:8095. Public pages: http://localhost:8080 (unless an override removes the host port).
-- Health: `/healthz` on both apps; the Dockerfile healthcheck uses `$PORT`.
-- After editing Python, templates or static files, rebuild with the same command.
+- **Local override**: this machine has a git-ignored `compose.override.yaml` that changes the hub's host port and network. Compose loads it automatically; don't copy its values into committed files. Optional variables (`TZ`, `HUB_PORT`, `CONFIG_PORT`) are documented in `.env.example`.
+- **Data**: all settings are `data/config.json` on a bind mount (no Docker volumes). Back it up before deploying:
+  ```powershell
+  Copy-Item data\config.json "$env:USERPROFILE\homeapps-hub-config-$(Get-Date -Format yyyyMMdd-HHmm).json"
+  ```
+- **Validate** the compose files: `docker compose config --quiet`
+- **Drift check** (does compose still match what's running?): compare
+  `docker compose config --hash '*'` with
+  `docker inspect homeapps-hub homeapps-hub-config --format '{{.Name}} {{index .Config.Labels "com.docker.compose.config-hash"}}'`
+  (run in Git Bash; equal hashes mean `up -d` won't recreate the containers).
+- **Build**: `docker compose build`
+- **Deploy**: `docker compose up -d --build`, then `docker compose ps` (both `healthy`) and `docker compose logs --tail 50 hub config`.
+- **Health**: `/healthz` on both apps (the Dockerfile healthcheck uses `$PORT`):
+  `docker exec homeapps-hub python -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8080/healthz').status)"`
+  `docker exec homeapps-hub-config python -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8095/healthz').status)"`
+- **Test**: there is no automated test suite; run the testing checklist below.
+- Config page: http://localhost:8095. Public pages: http://localhost:${HUB_PORT} unless an override changes or removes the host port.
+- After editing Python, templates or static files, rebuild and redeploy with `docker compose up -d --build`.
 
 ## Testing checklist
 

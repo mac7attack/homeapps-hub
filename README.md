@@ -73,7 +73,7 @@ All settings are in `data/config.json`. Back up that file to keep your setup. It
 | `CONFIG_PORT` | `8095` | Localhost port for the configuration page |
 | `TZ` | `America/New_York` | Time zone used to work out "today" on the menu page |
 
-Set them in a `.env` file next to `compose.yaml`.
+Set them in a `.env` file next to `compose.yaml`; copy `.env.example` to start.
 
 ## Updating
 

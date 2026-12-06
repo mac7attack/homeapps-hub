@@ -5,6 +5,8 @@
 #
 # Using a Cloudflare tunnel instead of a host port? Copy compose.override.example.yaml
 # to compose.override.yaml and set your tunnel's Docker network there.
+name: homeapps-hub
+
 services:
   hub:
     build: .
