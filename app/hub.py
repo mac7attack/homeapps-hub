@@ -5,6 +5,7 @@ on the config page also serves that page at "/". Any other hostname serves the P
 hub at "/".
 """
 import threading
+from urllib.parse import urlparse
 
 from flask import Flask, Response, abort, request
 
@@ -60,9 +61,16 @@ def favicon():
     return Response(status=204)  # pages use an inline emoji favicon
 
 
+def _request_host():
+    try:
+        return (urlparse(f"//{(request.host or '').strip()}").hostname or "").lower()
+    except ValueError:
+        return ""
+
+
 @app.route("/")
 def root():
-    host = (request.host or "").split(":", 1)[0].strip().lower()
+    host = _request_host()
     cfg = current_config()
     for page, assigned in cfg["hostnames"].items():
         if assigned and assigned == host:

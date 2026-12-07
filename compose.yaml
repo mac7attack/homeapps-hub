@@ -7,12 +7,21 @@
 # to compose.override.yaml and set your tunnel's Docker network there.
 name: homeapps-hub
 
+x-common: &common
+  build: .
+  image: homeapps-hub:local
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 256m
+
 services:
   hub:
-    build: .
-    image: homeapps-hub:local
+    <<: *common
     container_name: homeapps-hub
-    restart: unless-stopped
     environment:
       - TZ=${TZ:-America/New_York}
       - APP=hub
@@ -21,18 +30,10 @@ services:
       - ./data:/data:ro
     ports:
       - "${HUB_PORT:-8080}:8080"
-    read_only: true
-    tmpfs:
-      - /tmp
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 256m
 
   config:
-    build: .
-    image: homeapps-hub:local
+    <<: *common
     container_name: homeapps-hub-config
-    restart: unless-stopped
     environment:
       - TZ=${TZ:-America/New_York}
       - APP=admin
@@ -42,9 +43,3 @@ services:
     ports:
       # 127.0.0.1 keeps the configuration page off your network. Don't change this to 0.0.0.0.
       - "127.0.0.1:${CONFIG_PORT:-8095}:8095"
-    read_only: true
-    tmpfs:
-      - /tmp
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 256m

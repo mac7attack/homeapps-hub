@@ -1,4 +1,5 @@
 """Builds the hub and menu pages from the configuration. Shared by both apps."""
+from concurrent.futures import ThreadPoolExecutor
 import datetime
 import os
 from zoneinfo import ZoneInfo
@@ -17,9 +18,9 @@ def palette(cfg):
 
 
 def page_url(cfg, page, prefix=""):
-    """Link to a page: its own hostname if one is set, otherwise its path."""
+    """Link to a page: its own hostname if one is set (outside preview), otherwise its path."""
     host = cfg["hostnames"].get(page)
-    if host:
+    if host and not prefix:
         return f"https://{host}/"
     return f"{prefix}/{page}"
 
@@ -94,12 +95,21 @@ def render_menus(cfg, week_arg, prefix=""):
     monday = base_monday + datetime.timedelta(weeks=offset)
     friday = monday + datetime.timedelta(days=4)
 
-    meals = []
-    for key, label, emoji in (("breakfast", "Breakfast", "🥞"), ("lunch", "Lunch", "🍕")):
-        slug = m[f"{key}_slug"]
-        if slug:
-            meals.append({"label": label, "emoji": emoji,
-                          "week": nutrislice.fetch_week(m["district"], m["school_slug"], slug, monday)})
+    meal_defs = [
+        (label, emoji, m[f"{key}_slug"])
+        for key, label, emoji in (("breakfast", "Breakfast", "🥞"), ("lunch", "Lunch", "🍕"))
+        if m[f"{key}_slug"]
+    ]
+    if len(meal_defs) > 1:
+        with ThreadPoolExecutor(max_workers=len(meal_defs)) as pool:
+            weeks = list(pool.map(
+                lambda d: nutrislice.fetch_week(m["district"], m["school_slug"], d[2], monday),
+                meal_defs,
+            ))
+    else:
+        weeks = [nutrislice.fetch_week(m["district"], m["school_slug"], d[2], monday) for d in meal_defs]
+    meals = [{"label": label, "emoji": emoji, "week": week}
+             for (label, emoji, _), week in zip(meal_defs, weeks)]
 
     days = []
     for i in range(5):
@@ -112,14 +122,17 @@ def render_menus(cfg, week_arg, prefix=""):
             "meals": [{"label": x["label"], "emoji": x["emoji"], "rows": x["week"].get(iso, [])} for x in meals],
         })
 
-    footer = [{"label": f"🏠 {cfg['parents_title']}", "url": page_url(cfg, "parents", prefix)}]
+    footer = []
     if cfg["kids_enabled"]:
-        footer.insert(0, {"label": f"🚀 {cfg['kids_title']}", "url": page_url(cfg, "kids", prefix)})
+        footer.append({"label": f"🚀 {cfg['kids_title']}", "url": page_url(cfg, "kids", prefix)})
+    footer.append({"label": f"🏠 {cfg['parents_title']}", "url": page_url(cfg, "parents", prefix)})
 
     return render_template(
         "menus.html",
         p=palette(cfg),
         title=m["title"],
+        icon=m["icon"],
+        favicon=m["icon"] or "🍎",
         school_name=m["school_name"],
         days=days,
         offset=offset,

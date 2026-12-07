@@ -57,12 +57,11 @@ def defaults():
 
 def load():
     """Return the saved config merged over the defaults (defaults if no file yet)."""
-    cfg = defaults()
     try:
         with open(CONFIG_PATH, encoding="utf-8") as f:
             saved = json.load(f)
     except (FileNotFoundError, ValueError):
-        return cfg
+        return defaults()
     clean, _ = validate(saved)
     return clean
 
@@ -96,14 +95,18 @@ def _bool(value):
     return value is True or str(value).lower() in ("true", "1", "on", "yes")
 
 
+def _choice(value, allowed, default):
+    s = str(value) if value is not None else default
+    return s if s in allowed else default
+
+
 def validate(raw):
     """Return (clean_config, errors). Errors are {"field": "message"} for the form."""
     raw = raw if isinstance(raw, dict) else {}
     cfg = defaults()
     errors = {}
 
-    palette = str(raw.get("palette", DEFAULT_PALETTE))
-    cfg["palette"] = palette if palette in PALETTES else DEFAULT_PALETTE
+    cfg["palette"] = _choice(raw.get("palette", DEFAULT_PALETTE), PALETTES, DEFAULT_PALETTE)
     cfg["parents_title"] = _text(raw.get("parents_title"), 40) or DEFAULT_CONFIG["parents_title"]
     cfg["kids_title"] = _text(raw.get("kids_title"), 40) or DEFAULT_CONFIG["kids_title"]
     cfg["kids_enabled"] = _bool(raw.get("kids_enabled", True))
@@ -130,15 +133,13 @@ def validate(raw):
             url = ""
         if not title and not url:
             continue  # an empty row
-        icon = str(link.get("icon", ""))
-        placement = str(link.get("placement", "grid"))
         entry = {
             "active": _bool(link.get("active", True)),
-            "icon": icon if icon in ICONS else "",
+            "icon": _choice(link.get("icon", ""), ICONS, ""),
             "title": title,
             "subtitle": _text(link.get("subtitle"), 60),
             "url": url,
-            "placement": placement if placement in PLACEMENTS else "grid",
+            "placement": _choice(link.get("placement", "grid"), PLACEMENTS, "grid"),
             "kids": _bool(link.get("kids", False)),
         }
         if not title:
@@ -152,10 +153,8 @@ def validate(raw):
     menus["enabled"] = _bool(m.get("enabled", False))
     menus["title"] = _text(m.get("title"), 40) or DEFAULT_CONFIG["menus"]["title"]
     menus["subtitle"] = _text(m.get("subtitle"), 60)
-    icon = str(m.get("icon", "🍎"))
-    menus["icon"] = icon if icon in ICONS else ""
-    placement = str(m.get("placement", "below"))
-    menus["placement"] = placement if placement in PLACEMENTS else "below"
+    menus["icon"] = _choice(m.get("icon", "🍎"), ICONS, "")
+    menus["placement"] = _choice(m.get("placement", "below"), PLACEMENTS, "below")
     menus["kids"] = _bool(m.get("kids", True))
     for key, pattern in (("district", DISTRICT_RE), ("school_slug", SLUG_RE),
                          ("breakfast_slug", SLUG_RE), ("lunch_slug", SLUG_RE)):

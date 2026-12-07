@@ -26,6 +26,13 @@
   {% endif %}
 
   <form id="config" autocomplete="off" novalidate>
+    {% macro icon_options(selected) %}
+      <option value="" {% if not selected %}selected{% endif %}>none</option>
+      {% for icon in icons %}<option value="{{ icon }}" {% if selected == icon %}selected{% endif %}>{{ icon }}</option>{% endfor %}
+    {% endmacro %}
+    {% macro placement_options(selected) %}
+      {% for key, label in placements.items() %}<option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    {% endmacro %}
     <section class="card">
       <h2>Pages</h2>
       <div class="fields">
@@ -71,8 +78,7 @@
               <td class="c"><input type="checkbox" class="l-active" aria-label="Active" {% if row is none or row.active %}checked{% endif %} /></td>
               <td>
                 <select class="l-icon" aria-label="Icon">
-                  <option value="" {% if row and not row.icon %}selected{% endif %}>none</option>
-                  {% for icon in icons %}<option value="{{ icon }}" {% if row and row.icon == icon %}selected{% endif %}>{{ icon }}</option>{% endfor %}
+                  {{ icon_options(row.icon if row else '') }}
                 </select>
               </td>
               <td><input type="text" class="l-title" maxlength="40" aria-label="Title" value="{{ row.title if row else '' }}" /></td>
@@ -80,7 +86,7 @@
               <td><input type="url" class="l-url" maxlength="400" aria-label="External link" value="{{ row.url if row else 'https://' }}" /></td>
               <td>
                 <select class="l-placement" aria-label="Placement">
-                  {% for key, label in placements.items() %}<option value="{{ key }}" {% if (row.placement if row else 'grid') == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                  {{ placement_options(row.placement if row else 'grid') }}
                 </select>
               </td>
               <td class="c"><input type="checkbox" class="l-kids" aria-label="Available for Kids" {% if row and row.kids %}checked{% endif %} /></td>
@@ -105,13 +111,12 @@
           </label>
           <label class="field small">Icon
             <select id="m_icon">
-              <option value="" {% if not cfg.menus.icon %}selected{% endif %}>none</option>
-              {% for icon in icons %}<option value="{{ icon }}" {% if cfg.menus.icon == icon %}selected{% endif %}>{{ icon }}</option>{% endfor %}
+              {{ icon_options(cfg.menus.icon) }}
             </select>
           </label>
           <label class="field small">Placement
             <select id="m_placement">
-              {% for key, label in placements.items() %}<option value="{{ key }}" {% if cfg.menus.placement == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              {{ placement_options(cfg.menus.placement) }}
             </select>
           </label>
           <label class="check"><input type="checkbox" id="m_kids" {% if cfg.menus.kids %}checked{% endif %} /> Available for Kids</label>
@@ -130,7 +135,11 @@
           <ul id="ns-results" class="results"></ul>
         </div>
 
-        <div id="ns-selected" class="selected" {% if not cfg.menus.school_slug %}hidden{% endif %}>
+        <div id="ns-selected" class="selected"
+             data-district="{{ cfg.menus.district }}"
+             data-slug="{{ cfg.menus.school_slug }}"
+             data-name="{{ cfg.menus.school_name }}"
+             {% if not cfg.menus.school_slug %}hidden{% endif %}>
           <div><strong>School:</strong> <span id="ns-school-name">{{ cfg.menus.school_name }}</span> <span class="muted">(<span id="ns-district-label">{{ cfg.menus.district }}</span>)</span></div>
           <div class="fields">
             <label class="field">Breakfast menu
@@ -163,10 +172,9 @@
 
   <footer class="savebar">
     <div id="save-status" class="status" role="status"></div>
-    <button type="button" id="save">Save changes</button>
+    <button type="submit" id="save" form="config">Save changes</button>
   </footer>
 
-  <script id="initial-config" type="application/json">{{ cfg|tojson }}</script>
   <script src="{{ url_for('static', filename='admin.js') }}"></script>
 </body>
 </html>

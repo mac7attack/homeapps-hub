@@ -6,7 +6,7 @@ data/*
 compose.override.yaml
 .env
 
-# Personal words that must never appear in committed files (see CLAUDE.md)
+# Personal words that must never appear in committed files (see AGENTS.md)
 .privacy-terms
 
 __pycache__/

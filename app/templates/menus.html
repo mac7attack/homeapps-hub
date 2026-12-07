@@ -1,24 +1,6 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="{{ p.bg_bottom }}" />
-  <title>{{ title }}</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍎</text></svg>" />
-  <style>
-{% include "_palette.css" %}
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-      background: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg-bottom) 100%);
-      color: var(--text);
-      min-height: 100dvh;
-      padding: 22px 14px 42px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+{% extends "_base.html" %}
+{% block styles %}
+    body { padding: 22px 14px 42px; }
     header { text-align: center; margin-bottom: 22px; width: 100%; max-width: 1320px; }
     h1 { font-size: clamp(1.55rem, 4vw, 2.25rem); font-weight: 800; }
     .school { color: var(--muted); font-weight: 600; margin-top: 4px; margin-bottom: 12px; }
@@ -104,11 +86,10 @@
       font-weight: 600;
       font-size: 0.95rem;
     }
-  </style>
-</head>
-<body>
+{% endblock %}
+{% block body %}
   <header>
-    <h1>🍎 {{ title }}</h1>
+    <h1>{% if icon %}{{ icon }} {% endif %}{{ title }}</h1>
     {% if school_name %}<div class="school">{{ school_name }}</div>{% endif %}
     <div class="nav-bar">
       <a class="arrow-btn{% if offset <= min_offset %} disabled{% endif %}" href="?week={{ offset - 1 }}" title="Previous week" aria-label="Previous week">&#8592;</a>
@@ -151,5 +132,4 @@
     {% for link in footer %}<a class="btn" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
     <a class="btn" href="{{ calendar_url }}" target="_blank" rel="noopener">📅 Full Nutrislice calendar</a>
   </div>
-</body>
-</html>
+{% endblock %}

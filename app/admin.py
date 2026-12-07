@@ -5,6 +5,8 @@ never route it through a tunnel. As defense in depth it also refuses requests wh
 header isn't localhost (blocks DNS rebinding) and requires a custom header on every
 POST (blocks other websites from submitting the form in your browser).
 """
+from urllib.parse import urlparse
+
 from flask import Flask, Response, jsonify, render_template, request
 
 import config_store
@@ -15,25 +17,28 @@ from palettes import PALETTES
 app = Flask(__name__)
 app.json.ensure_ascii = False
 
-LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]", "::1"}
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
-def _host_only(value):
-    value = (value or "").strip().lower()
-    if value.startswith("["):
-        return value.split("]", 1)[0] + "]"
-    return value.split(":", 1)[0]
+def _hostname(value, has_scheme=False):
+    value = (value or "").strip()
+    if not value:
+        return ""
+    try:
+        return (urlparse(value if has_scheme else f"//{value}").hostname or "").lower()
+    except ValueError:
+        return ""
 
 
 @app.before_request
 def local_only():
-    if _host_only(request.host) not in LOCAL_HOSTS:
+    if _hostname(request.host) not in LOCAL_HOSTS:
         return Response("The configuration page only answers on localhost.", status=403, mimetype="text/plain")
     if request.method == "POST":
         if request.headers.get("X-HomeApps") != "1" or not request.is_json:
             return Response("Forbidden", status=403, mimetype="text/plain")
         origin = request.headers.get("Origin")
-        if origin and _host_only(origin.split("://", 1)[-1]) not in LOCAL_HOSTS:
+        if origin is not None and _hostname(origin, has_scheme=True) not in LOCAL_HOSTS:
             return Response("Forbidden", status=403, mimetype="text/plain")
     return None
 

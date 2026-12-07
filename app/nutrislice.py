@@ -39,16 +39,17 @@ def _get_json(url):
 
 
 def _cached(key, seconds, loader):
-    now = time.time()
+    now = time.monotonic()
     with _lock:
         hit = _cache.get(key)
-        if hit and now - hit[0] < seconds:
+        if hit and now < hit[0]:
             return hit[1]
     value = loader()
+    now = time.monotonic()
     with _lock:
-        for k in [k for k, v in _cache.items() if now - v[0] >= max(SCHOOLS_CACHE_SECONDS, WEEK_CACHE_SECONDS)]:
+        for k in [k for k, v in _cache.items() if now >= v[0]]:
             del _cache[k]
-        _cache[key] = (now, value)
+        _cache[key] = (now + seconds, value)
     return value
 
 
@@ -106,9 +107,9 @@ def list_schools(district):
 
 
 def school_menu_types(district, school_slug):
-    """Second query: the chosen school's breakfast/lunch menu types, fetched fresh."""
-    with _lock:
-        _cache.pop(("schools", district), None)
+    """Second query: the chosen school's breakfast/lunch menu types."""
+    if not SLUG_RE.match(school_slug or ""):
+        raise NutrisliceError("Invalid school slug.")
     for school in list_schools(district):
         if school["slug"] == school_slug:
             return school
@@ -129,7 +130,7 @@ def _parse_items(menu_items):
 
 def fetch_week(district, school, menu, monday):
     """One week of one menu as {"YYYY-MM-DD": [items]}. Returns {} on any failure."""
-    if not (district and school and menu):
+    if not (DISTRICT_RE.match(district or "") and SLUG_RE.match(school or "") and SLUG_RE.match(menu or "")):
         return {}
     key = ("week", district, school, menu, monday.isoformat())
 

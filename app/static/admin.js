@@ -4,15 +4,16 @@
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const initial = JSON.parse($("#initial-config").textContent);
 
   // The chosen Nutrislice school. Search results only change it when a school is clicked.
+  const nsSelected = $("#ns-selected");
   const school = {
-    district: initial.menus.district,
-    slug: initial.menus.school_slug,
-    name: initial.menus.school_name,
+    district: nsSelected.dataset.district || "",
+    slug: nsSelected.dataset.slug || "",
+    name: nsSelected.dataset.name || "",
   };
   let allSchools = [];
+  let searchDistrict = "";
 
   function setStatus(el, text, kind) {
     el.textContent = text || "";
@@ -45,6 +46,7 @@
     try {
       const data = await getJSON("/api/nutrislice/schools?q=" + encodeURIComponent(q));
       allSchools = data.schools;
+      searchDistrict = data.district;
       $("#ns-district").value = data.district;
       $("#ns-search").hidden = false;
       setStatus(nsStatus, `Found ${data.schools.length} schools in “${data.district}”. Type part of your school's name, then pick it.`, "ok");
@@ -52,10 +54,11 @@
       if (hint) {
         $("#ns-filter").value = hint.name;
       }
-      renderResults(data.district);
+      renderResults();
       $("#ns-filter").focus();
     } catch (err) {
       allSchools = [];
+      searchDistrict = "";
       $("#ns-search").hidden = true;
       setStatus(nsStatus, err.message, "error");
     } finally {
@@ -67,7 +70,7 @@
     if (e.key === "Enter") { e.preventDefault(); findSchools(); }
   });
 
-  function renderResults(district) {
+  function renderResults() {
     const list = $("#ns-results");
     const words = $("#ns-filter").value.toLowerCase().split(/\s+/).filter(Boolean);
     const matches = allSchools.filter((s) => words.every((w) => s.name.toLowerCase().includes(w)));
@@ -77,7 +80,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = s.name;
-      btn.addEventListener("click", () => chooseSchool(district, s));
+      btn.addEventListener("click", () => chooseSchool(searchDistrict, s));
       li.appendChild(btn);
       list.appendChild(li);
     });
@@ -91,7 +94,7 @@
       list.appendChild(more);
     }
   }
-  $("#ns-filter").addEventListener("input", () => renderResults($("#ns-district").value.trim()));
+  $("#ns-filter").addEventListener("input", renderResults);
 
   // ----- Step 2: load the chosen school's menus -----
   function fillMenuSelect(select, types, keyword, current) {
@@ -105,8 +108,8 @@
     setStatus(nsStatus, "Loading this school's menus…");
     const data = await getJSON(`/api/nutrislice/school?district=${encodeURIComponent(district)}&slug=${encodeURIComponent(slug)}`);
     const types = data.school.menu_types;
-    fillMenuSelect($("#ns-breakfast"), types, "breakfast", keepCurrent ? initial.menus.breakfast_slug : "");
-    fillMenuSelect($("#ns-lunch"), types, "lunch", keepCurrent ? initial.menus.lunch_slug : "");
+    fillMenuSelect($("#ns-breakfast"), types, "breakfast", keepCurrent ? $("#ns-breakfast").value : "");
+    fillMenuSelect($("#ns-lunch"), types, "lunch", keepCurrent ? $("#ns-lunch").value : "");
     if (!types.length) {
       setStatus(nsStatus, "This school has no active menus on Nutrislice right now.", "error");
     } else {
@@ -196,7 +199,8 @@
 
   const saveStatus = $("#save-status");
   const saveBtn = $("#save");
-  saveBtn.addEventListener("click", async () => {
+  $("#config").addEventListener("submit", async (e) => {
+    e.preventDefault();
     $$(".invalid").forEach((el) => el.classList.remove("invalid"));
     saveBtn.disabled = true;
     setStatus(saveStatus, "Saving…");
@@ -207,7 +211,9 @@
         body: JSON.stringify(collect()),
       });
       const data = await resp.json().catch(() => ({ ok: false, errors: { _: "Unexpected response from the server." } }));
-      if (data.ok) {
+      if (resp.ok && data.ok) {
+        const notice = $(".notice");
+        if (notice) notice.hidden = true;
         setStatus(saveStatus, "Saved. The live pages are updated.", "ok");
       } else {
         const errors = data.errors || {};
