@@ -82,6 +82,15 @@ git pull
 docker compose up -d --build
 ```
 
+## Changelog
+
+### 2026-12-07
+
+- **Preview navigation**: Cross-links now stay on `/preview/<page>` while previewing from the configuration page, even when custom hostnames are configured.
+- **School Menus**: The menu page now uses your configured icon (header and favicon), fetches Breakfast and Lunch in parallel for faster week loads, and reuses the cached district school list when picking a school.
+- **Configuration page UX**: Pressing Enter now submits and saves the form, the first-run notice dismisses after saving, and filtering schools always uses the district from the active search results.
+- **Hardening & cleanup**: Tightened localhost `Host`/`Origin` checks with standard URL parsing, enforced Nutrislice slug validation before menu requests, deduplicated templates and `compose.yaml`, and added a stdlib unit test suite (`tests/test_app.py`).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
