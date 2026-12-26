@@ -160,7 +160,7 @@ class NutrisliceTests(unittest.TestCase):
         with self.assertRaises(nutrislice.NutrisliceError):
             nutrislice.school_menu_types("yourdistrict", "../bad")
 
-    def test_fetch_week_validates_and_skips_caching_empty(self):
+    def test_fetch_week_validates_and_retries_empty_weeks(self):
         monday = datetime.date(2026, 9, 7)
         with mock.patch.object(nutrislice, "_get_json") as mocked:
             self.assertEqual(nutrislice.fetch_week("bad/dist", "your-school", "lunch", monday), {})
@@ -177,9 +177,14 @@ class NutrisliceTests(unittest.TestCase):
             }]
         }
         with mock.patch.object(nutrislice, "_get_json", side_effect=[empty_payload, full_payload]) as mocked:
-            self.assertEqual(nutrislice.fetch_week("yourdistrict", "your-school", "lunch", monday), {})
-            result = nutrislice.fetch_week("yourdistrict", "your-school", "lunch", monday)
-            cached = nutrislice.fetch_week("yourdistrict", "your-school", "lunch", monday)
+            now = nutrislice.time.monotonic()
+            with mock.patch.object(nutrislice.time, "monotonic", side_effect=lambda: now):
+                self.assertEqual(nutrislice.fetch_week("yourdistrict", "your-school", "lunch", monday), {})
+                self.assertEqual(nutrislice.fetch_week("yourdistrict", "your-school", "lunch", monday), {})
+                self.assertEqual(mocked.call_count, 1)  # an empty week is remembered briefly
+                now += nutrislice.FAILED_WEEK_CACHE_SECONDS + 1
+                result = nutrislice.fetch_week("yourdistrict", "your-school", "lunch", monday)
+                cached = nutrislice.fetch_week("yourdistrict", "your-school", "lunch", monday)
         self.assertEqual(mocked.call_count, 2)
         self.assertEqual(result, cached)
         self.assertEqual(result["2026-09-07"], [
@@ -303,6 +308,12 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertIn('href="/preview/parents"', r.text)
         self.assertIn('href="/preview/kids"', r.text)
+
+    def test_public_pages_allow_no_scripts(self):
+        r = hub.app.test_client().get("/parents")
+        self.assertIn("default-src 'none'", r.headers["Content-Security-Policy"])
+        self.assertNotIn("script-src", r.headers["Content-Security-Policy"])
+        self.assertNotIn("<script", r.text)
 
 
 if __name__ == "__main__":

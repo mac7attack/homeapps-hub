@@ -23,6 +23,7 @@ WEEK_URL = ("https://{district}.api.nutrislice.com/menu/api/weeks/school/{school
 CALENDAR_URL = "https://{district}.nutrislice.com/menu/{school}"
 SCHOOLS_CACHE_SECONDS = 3600
 WEEK_CACHE_SECONDS = 1800
+FAILED_WEEK_CACHE_SECONDS = 120
 
 _cache = {}
 _lock = threading.Lock()
@@ -142,12 +143,21 @@ def fetch_week(district, school, menu, monday):
             if day.get("date"):
                 by_date[day["date"]] = _parse_items(day.get("menu_items", []))
         if not any(by_date.values()):
-            raise ValueError("empty week")  # don't cache empty or failed weeks
+            raise ValueError("empty week")  # handled below
         return by_date
 
+    # Remember empty and failed weeks briefly, so repeated visits to the public page
+    # don't each send Nutrislice another request or tie up the server waiting.
+    failed_key = ("failed", *key)
+    with _lock:
+        failed = _cache.get(failed_key)
+        if failed and time.monotonic() < failed[0]:
+            return {}
     try:
         return _cached(key, WEEK_CACHE_SECONDS, load)
     except Exception:
+        with _lock:
+            _cache[failed_key] = (time.monotonic() + FAILED_WEEK_CACHE_SECONDS, {})
         return {}
 
 
